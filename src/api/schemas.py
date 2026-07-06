@@ -1,3 +1,9 @@
+"""
+Pydantic request/response models for the API.
+
+One place for every payload shape, so the docs at /docs stay honest and the
+route handlers never have to hand-validate anything.
+"""
 from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
@@ -6,7 +12,7 @@ _ALLOWED_MODELS = {"rf", "ann", "kmeans", "cnn_lstm", "ensemble"}
 
 
 class TrafficFlowRequest(BaseModel):
-    """Single network flow feature vector for prediction."""
+    """A single network flow's feature vector."""
     features: list[float] = Field(..., min_length=1, description="Scaled numeric feature vector")
     model_type: str = Field(default="rf", description="Model to use: rf | ann | kmeans | cnn_lstm | ensemble")
 
@@ -19,7 +25,7 @@ class TrafficFlowRequest(BaseModel):
 
 
 class BatchTrafficRequest(BaseModel):
-    """Batch of network flows for prediction."""
+    """A batch of flows. Capped at 10k so nobody accidentally posts a whole dataset."""
     flows: list[list[float]] = Field(..., min_length=1, max_length=10000)
     model_type: str = Field(default="rf")
 
@@ -32,19 +38,19 @@ class BatchTrafficRequest(BaseModel):
 
 
 class EnsembleRequest(BaseModel):
-    """Batch request specifically for the ensemble predictor."""
+    """Batch request for the ensemble — optionally override the vote weights."""
     flows: list[list[float]] = Field(..., min_length=1, max_length=10000)
     weights: Optional[dict[str, float]] = Field(default=None, description="Override default ensemble weights")
 
 
 class ExplainRequest(BaseModel):
-    """SHAP explainability request."""
+    """Ask SHAP why a flow got the prediction it did."""
     features: list[float] = Field(..., min_length=1)
     background_size: int = Field(default=100, ge=10, le=1000)
 
 
 class DriftRequest(BaseModel):
-    """Data drift detection request."""
+    """PSI needs a decent sample to be meaningful — hence the 50-flow floor."""
     flows: list[list[float]] = Field(..., min_length=50, description="At least 50 samples required for PSI")
 
 

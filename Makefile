@@ -1,3 +1,4 @@
+# Shortcuts for the stuff I type constantly. `make help` lists everything.
 .PHONY: install train serve test lint format docker-build docker-up docker-down clean help
 
 PYTHON  := python
@@ -26,6 +27,7 @@ install:
 	pip install -r requirements.txt
 	pip install -r requirements-dev.txt
 
+# PYTHONPATH=src everywhere because the imports are rooted at src/
 train:
 	PYTHONPATH=$(SRC_DIR) $(PYTHON) $(SRC_DIR)/train.py --data $(DATA)
 
@@ -38,6 +40,7 @@ serve:
 test:
 	PYTHONPATH=$(SRC_DIR) pytest tests/ -v --cov=$(SRC_DIR) --cov-report=term-missing
 
+# same flags CI uses, so green here should mean green there
 lint:
 	flake8 $(SRC_DIR)/ tests/ --max-line-length=120 --extend-ignore=E203,W503
 	mypy $(SRC_DIR)/ --ignore-missing-imports

@@ -1,6 +1,10 @@
+# Central config — every tunable for data prep and all four models lives here
+# so experiments don't mean hunting through source files.
+
 data:
   raw_path: "data/raw"
   processed_path: "data/processed"
+  # 80/10/10 split; keep random_state pinned or runs aren't comparable
   train_split: 0.8
   val_split: 0.1
   test_split: 0.1
@@ -9,6 +13,8 @@ data:
   benign_label: "BENIGN"
 
 features:
+  # identifiers and timestamps carry no signal for flow classification —
+  # and IPs would just make the model memorize the testbed topology
   drop_columns:
     - "Flow ID"
     - "Source IP"
@@ -19,14 +25,14 @@ features:
 
 training:
   random_state: 42
-  n_jobs: -1
+  n_jobs: -1  # use every core
 
 random_forest:
   n_estimators: 100
-  max_depth: 20
+  max_depth: 20  # deeper than this just overfit in my runs
   min_samples_split: 5
   min_samples_leaf: 2
-  class_weight: "balanced"
+  class_weight: "balanced"  # the dataset is heavily skewed toward benign
 
 kmeans:
   n_clusters: 10
@@ -38,11 +44,11 @@ ann:
   dropout_rate: 0.3
   learning_rate: 0.001
   batch_size: 256
-  epochs: 50
+  epochs: 50  # early stopping usually kicks in well before this
   early_stopping_patience: 5
 
 cnn_lstm:
-  sequence_length: 10
+  sequence_length: 10  # flows per sliding window
   cnn_filters: [64, 128]
   cnn_kernel_size: 3
   lstm_units: [64, 32]

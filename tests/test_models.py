@@ -1,3 +1,8 @@
+"""Unit tests for the sklearn-based models (RF + KMeans).
+
+The TensorFlow models are deliberately not tested here — CI runs without
+TensorFlow to keep the job fast, and these two carry the ensemble anyway.
+"""
 import sys
 from pathlib import Path
 
@@ -12,6 +17,7 @@ from models.random_forest_model import RandomForestModel  # noqa: E402
 
 @pytest.fixture
 def binary_data():
+    # random data is fine here — we're testing plumbing, not model quality
     np.random.seed(0)
     X_train = np.random.rand(300, 10).astype("float32")
     y_train = np.random.randint(0, 2, 300)
@@ -56,6 +62,7 @@ def test_kmeans_threshold_set(binary_data):
 
 
 def test_kmeans_save_load(binary_data, tmp_path):
+    # round-trip: save, load into a fresh instance, make sure it still predicts
     X_train, y_train, X_test, _ = binary_data
     model = KMeansAnomalyDetector()
     model.train(X_train)

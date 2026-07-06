@@ -1,3 +1,4 @@
+"""Tests for the data preprocessor — cleaning, encoding, splitting, scaling."""
 import sys
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from data.preprocessor import DataPreprocessor  # noqa: E402
 
 @pytest.fixture
 def sample_df():
+    # a small frame that looks enough like CIC-DDoS2019 to exercise clean():
+    # id/ip/timestamp columns to drop, numeric features, and a Label column
     np.random.seed(42)
     n = 500
     return pd.DataFrame({
@@ -40,6 +43,8 @@ def test_clean_drops_id_columns(preprocessor, sample_df):
 
 
 def test_clean_removes_inf(preprocessor, sample_df):
+    # CICFlowMeter produces inf values from divide-by-zero — clean() has to
+    # catch them or scaling blows up later
     sample_df.loc[0, "Flow Bytes/s"] = np.inf
     cleaned = preprocessor.clean(sample_df.copy())
     assert not np.isinf(cleaned.select_dtypes(include=[np.number]).values).any()
@@ -57,6 +62,7 @@ def test_split_sizes(preprocessor):
     X = np.random.rand(1000, 10).astype("float32")
     y = np.random.randint(0, 3, 1000)
     X_train, X_val, X_test, y_train, y_val, y_test = preprocessor.split(X, y)
+    # nothing lost in the split, and test ends up ~10% as configured
     assert len(X_train) + len(X_val) + len(X_test) == 1000
     assert abs(len(X_test) / 1000 - 0.1) < 0.02
 
@@ -66,5 +72,5 @@ def test_scale_features_no_data_leakage(preprocessor):
     X_val = np.random.rand(100, 10).astype("float32")
     X_test = np.random.rand(100, 10).astype("float32")
     Xt, Xv, Xs = preprocessor.scale_features(X_train, X_val, X_test)
-    # Train set should be approximately zero-mean after StandardScaler
+    # scaler is fit on train only, so train should come out ~zero-mean
     assert abs(Xt.mean()) < 0.1

@@ -1,16 +1,19 @@
-import numpy as np
+"""Evaluation helpers — compute, save, and eyeball model metrics."""
 import json
+import logging
 from pathlib import Path
+
+import numpy as np
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
     roc_auc_score, confusion_matrix, classification_report,
 )
-import logging
 
 logger = logging.getLogger(__name__)
 
 
-def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_proba: np.ndarray = None, class_names: list = None) -> dict:
+def compute_metrics(y_true, y_pred, y_proba=None, class_names=None):
+    # binary vs multiclass changes which averaging makes sense
     avg = "binary" if len(np.unique(y_true)) == 2 else "weighted"
     metrics = {
         "accuracy": float(accuracy_score(y_true, y_pred)),
@@ -19,6 +22,8 @@ def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_proba: np.ndarray 
         "f1_score": float(f1_score(y_true, y_pred, average=avg, zero_division=0)),
     }
     if y_proba is not None:
+        # AUC can throw if a class is missing from y_true (small test slices).
+        # not worth failing the whole eval over, so just skip it.
         try:
             if avg == "binary":
                 metrics["roc_auc"] = float(roc_auc_score(y_true, y_proba[:, 1]))
@@ -32,14 +37,15 @@ def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray, y_proba: np.ndarray 
     return metrics
 
 
-def save_metrics(metrics: dict, path: str) -> None:
+def save_metrics(metrics, path):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         json.dump(metrics, f, indent=2)
-    logger.info("Metrics saved to %s", path)
+    logger.info("metrics saved to %s", path)
 
 
-def compare_models(results: dict) -> None:
+def compare_models(results):
+    # quick side-by-side table on stdout — handy right after a training run
     print("\n" + "=" * 60)
     print(f"{'Model':<20} {'Accuracy':>10} {'F1 Score':>10} {'ROC AUC':>10}")
     print("-" * 60)

@@ -1,9 +1,11 @@
 """
-JWT authentication — issue and verify bearer tokens.
-Set API_SECRET_KEY in environment (or .env) before production use.
+JWT auth — hand out bearer tokens and check them on the way back in.
+
+Heads up: set API_SECRET_KEY in the environment before running this anywhere
+real. The fallback below is only there so local dev doesn't explode.
 """
-import os
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -16,10 +18,14 @@ SECRET_KEY = os.getenv("API_SECRET_KEY", "change-me-in-production-use-a-strong-s
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("TOKEN_EXPIRE_MINUTES", "60"))
 
+# auto_error=True means FastAPI rejects requests with no Authorization header
+# for us, before our code even runs.
 _bearer = HTTPBearer(auto_error=True)
 
 
 def _jwt():
+    # PyJWT is imported lazily so the module still loads in environments that
+    # only need the non-auth parts of the API.
     try:
         import jwt
         return jwt
@@ -43,6 +49,8 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(_bearer)) -
             raise ValueError("Missing subject")
         return subject
     except Exception as exc:
+        # anything wrong with the token — expired, bad signature, missing sub —
+        # collapses to the same 401. no point leaking which check failed.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Invalid or expired token: {exc}",

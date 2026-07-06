@@ -1,12 +1,16 @@
 """
-Singleton model registry — loads trained models once at startup and
-serves them to API route handlers.
+Model registry — load every trained model once at startup, hand out
+references to the route handlers after that.
+
+It's a singleton on purpose: the models are big, and reloading them per
+request (or per worker thread) would be a great way to run out of memory.
 """
+import logging
 import os
 from pathlib import Path
 from typing import Optional
+
 import joblib
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +28,8 @@ class ModelRegistry:
         return cls._instance
 
     def __init__(self) -> None:
+        # __init__ runs on every ModelRegistry() call even for a singleton,
+        # so guard against wiping already-loaded models.
         if self._initialized:
             return
         self.rf = None
@@ -41,47 +47,52 @@ class ModelRegistry:
         import sys
         sys.path.insert(0, str(Path(__file__).parent.parent))
 
-        from models.random_forest_model import RandomForestModel
-        from models.kmeans_model import KMeansAnomalyDetector
         from models.ann_model import ANNModel
         from models.cnn_lstm_model import CNNLSTMModel
+        from models.kmeans_model import KMeansAnomalyDetector
+        from models.random_forest_model import RandomForestModel
+
+        # every model loads independently — a missing or corrupt artifact just
+        # logs a warning instead of taking the whole API down. the /info
+        # endpoint tells clients what actually made it.
 
         rf_path = MODELS_DIR / "random_forest.joblib"
         if rf_path.exists():
             try:
                 self.rf = RandomForestModel(CONFIG_PATH)
                 self.rf.load(str(rf_path))
-                logger.info("Loaded Random Forest")
+                logger.info("loaded random forest")
             except Exception as e:
-                logger.warning("Could not load RF: %s", e)
+                logger.warning("could not load RF: %s", e)
 
         km_path = MODELS_DIR / "kmeans.joblib"
         if km_path.exists():
             try:
                 self.kmeans = KMeansAnomalyDetector(CONFIG_PATH)
                 self.kmeans.load(str(km_path))
-                logger.info("Loaded KMeans")
+                logger.info("loaded kmeans")
             except Exception as e:
-                logger.warning("Could not load KMeans: %s", e)
+                logger.warning("could not load KMeans: %s", e)
 
         ann_path = MODELS_DIR / "ann_model"
         if ann_path.exists():
             try:
                 self.ann = ANNModel(CONFIG_PATH)
                 self.ann.load(str(ann_path))
-                logger.info("Loaded ANN")
+                logger.info("loaded ANN")
             except Exception as e:
-                logger.warning("Could not load ANN: %s", e)
+                logger.warning("could not load ANN: %s", e)
 
         cl_path = MODELS_DIR / "cnn_lstm_model"
         if cl_path.exists():
             try:
                 self.cnn_lstm = CNNLSTMModel(CONFIG_PATH)
                 self.cnn_lstm.load(str(cl_path))
-                logger.info("Loaded CNN-LSTM")
+                logger.info("loaded CNN-LSTM")
             except Exception as e:
-                logger.warning("Could not load CNN-LSTM: %s", e)
+                logger.warning("could not load CNN-LSTM: %s", e)
 
+        # metadata saved at training time: class names, feature names/count
         meta_path = MODELS_DIR / "metadata.joblib"
         if meta_path.exists():
             meta = joblib.load(str(meta_path))
@@ -89,25 +100,24 @@ class ModelRegistry:
             self.feature_count = meta.get("feature_count")
             self.feature_names = meta.get("feature_names", [f"feature_{i}" for i in range(self.feature_count or 0)])
 
-        # Ensemble (requires at least one model loaded)
+        # the ensemble only makes sense once at least one model is up
         if any([self.rf, self.ann, self.kmeans, self.cnn_lstm]):
             try:
                 from models.ensemble import EnsemblePredictor
                 self.ensemble = EnsemblePredictor(self)
-                logger.info("Ensemble predictor ready")
+                logger.info("ensemble predictor ready")
             except Exception as e:
-                logger.warning("Could not init ensemble: %s", e)
+                logger.warning("could not init ensemble: %s", e)
 
-        # Drift detector
         drift_path = MODELS_DIR / "drift_detector.joblib"
         if drift_path.exists():
             try:
                 from utils.drift_detector import DriftDetector
                 self.drift_detector = DriftDetector(self.feature_names or None)
                 self.drift_detector.load(str(drift_path))
-                logger.info("Loaded DriftDetector")
+                logger.info("loaded drift detector")
             except Exception as e:
-                logger.warning("Could not load DriftDetector: %s", e)
+                logger.warning("could not load DriftDetector: %s", e)
 
     @property
     def loaded_models(self) -> dict[str, bool]:

@@ -1,6 +1,7 @@
 """
-API integration tests — run without trained models (health/info only).
-Model-dependent endpoints tested with mocked registry and bypassed auth.
+API tests. These run without any trained models on disk — the endpoints that
+need one are tested against a mocked registry, and JWT auth gets bypassed with
+FastAPI's dependency_overrides instead of minting real tokens.
 """
 import sys
 from pathlib import Path
@@ -26,7 +27,7 @@ def client():
 
 @pytest.fixture
 def auth_client():
-    """Client with JWT auth bypassed via dependency override."""
+    """Client that skips JWT verification entirely."""
     from api.main import app
     from api.auth import verify_token
     app.dependency_overrides[verify_token] = lambda: "test-user"
@@ -58,6 +59,7 @@ def test_root_redirects(client):
 
 
 def test_predict_requires_auth(client):
+    # HTTPBearer returns 401 on newer fastapi, 403 on older — accept either
     payload = {"features": [0.1] * 10, "model_type": "rf"}
     response = client.post("/api/v1/predict", json=payload)
     assert response.status_code in (401, 403)
@@ -82,6 +84,7 @@ def test_batch_predict_no_model_returns_404(auth_client):
 
 
 def test_predict_with_mocked_rf(auth_client):
+    # fake RF that always says benign with 90% confidence
     mock_model = MagicMock()
     mock_model.predict.return_value = np.array([0])
     mock_model.predict_proba.return_value = np.array([[0.9, 0.1]])
@@ -100,6 +103,7 @@ def test_predict_with_mocked_rf(auth_client):
         assert data["is_attack"] is False
         assert data["model_used"] == "rf"
     finally:
+        # always restore the registry — other tests share the singleton
         model_registry.registry.rf = original
 
 

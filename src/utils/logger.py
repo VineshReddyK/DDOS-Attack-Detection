@@ -1,12 +1,15 @@
+"""Shared logger setup — console always, file too if you ask for one."""
 import logging
 import sys
 from pathlib import Path
 
 
-def setup_logger(name: str = "ddos_detection", log_file: str = None, level: int = logging.INFO) -> logging.Logger:
+def setup_logger(name="ddos_detection", log_file=None, level=logging.INFO):
     logger = logging.getLogger(name)
     logger.setLevel(level)
 
+    # calling this twice shouldn't stack duplicate handlers (uvicorn reloads
+    # bite you here otherwise)
     if logger.handlers:
         return logger
 
