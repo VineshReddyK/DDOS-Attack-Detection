@@ -1,6 +1,10 @@
+# ECS Fargate setup — cluster, task definition, service, and autoscaling.
+# Fargate over EC2 because I don't want to babysit instances for a demo API.
+
 resource "aws_ecs_cluster" "main" {
   name = "${var.project_name}-cluster"
 
+  # container insights costs a little but the CPU/memory graphs are worth it
   setting {
     name  = "containerInsights"
     value = "enabled"
@@ -10,10 +14,12 @@ resource "aws_ecs_cluster" "main" {
 
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/ecs/${var.project_name}"
-  retention_in_days = 14
+  retention_in_days = 14 # two weeks is plenty; logs get expensive quietly
   tags              = local.tags
 }
 
+# execution role: what ECS itself needs (pull image, write logs) —
+# not to be confused with a task role for the app's own AWS calls
 resource "aws_iam_role" "ecs_task_execution" {
   name = "${var.project_name}-ecs-execution-role"
   assume_role_policy = jsonencode({
@@ -60,6 +66,8 @@ resource "aws_ecs_task_definition" "api" {
         "awslogs-stream-prefix" = "api"
       }
     }
+    # generous startPeriod — the container loads model artifacts before it
+    # can answer health checks
     healthCheck = {
       command     = ["CMD-SHELL", "curl -f http://localhost:${var.container_port}/api/v1/health || exit 1"]
       interval    = 30
@@ -79,6 +87,7 @@ resource "aws_ecs_service" "api" {
   launch_type     = "FARGATE"
 
   network_configuration {
+    # tasks live in private subnets; only the ALB is internet-facing
     subnets          = aws_subnet.private[*].id
     security_groups  = [aws_security_group.ecs.id]
     assign_public_ip = false
@@ -90,11 +99,13 @@ resource "aws_ecs_service" "api" {
     container_port   = var.container_port
   }
 
+  # the service registers targets, so the listener has to exist first
   depends_on = [aws_lb_listener.http]
   tags       = local.tags
 }
 
-# Auto-scaling
+# --- autoscaling: track average CPU, scale out fast, scale in slow ---
+
 resource "aws_appautoscaling_target" "api" {
   max_capacity       = 10
   min_capacity       = 1
@@ -114,7 +125,9 @@ resource "aws_appautoscaling_policy" "cpu" {
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageCPUUtilization"
     }
-    target_value       = 70.0
+    target_value = 70.0
+    # asymmetric cooldowns on purpose: react to spikes in a minute,
+    # but wait five before shrinking so we don't flap
     scale_in_cooldown  = 300
     scale_out_cooldown = 60
   }
