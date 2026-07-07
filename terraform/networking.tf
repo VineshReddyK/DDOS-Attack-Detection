@@ -1,3 +1,7 @@
+# VPC, subnets, security groups, and the ALB.
+# Standard two-tier layout: public subnets hold the load balancer,
+# private subnets hold the ECS tasks. Traffic only flows ALB -> tasks.
+
 data "aws_availability_zones" "available" {}
 
 resource "aws_vpc" "main" {
@@ -7,6 +11,7 @@ resource "aws_vpc" "main" {
   tags                 = merge(local.tags, { Name = "${var.project_name}-vpc" })
 }
 
+# two of each, spread across AZs — the ALB requires at least two subnets
 resource "aws_subnet" "public" {
   count                   = 2
   vpc_id                  = aws_vpc.main.id
@@ -16,6 +21,7 @@ resource "aws_subnet" "public" {
   tags                    = merge(local.tags, { Name = "${var.project_name}-public-${count.index}" })
 }
 
+# offset the private CIDRs by 10 so they never collide with the public ones
 resource "aws_subnet" "private" {
   count             = 2
   vpc_id            = aws_vpc.main.id
@@ -44,7 +50,9 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# ALB
+# --- security groups ---
+
+# ALB takes 80/443 from anywhere — it's the front door
 resource "aws_security_group" "alb" {
   name   = "${var.project_name}-alb-sg"
   vpc_id = aws_vpc.main.id
@@ -70,6 +78,8 @@ resource "aws_security_group" "alb" {
   tags = local.tags
 }
 
+# tasks only accept traffic from the ALB's security group — nothing can
+# reach the containers directly, even inside the VPC
 resource "aws_security_group" "ecs" {
   name   = "${var.project_name}-ecs-sg"
   vpc_id = aws_vpc.main.id
@@ -89,6 +99,8 @@ resource "aws_security_group" "ecs" {
   tags = local.tags
 }
 
+# --- load balancer ---
+
 resource "aws_lb" "main" {
   name               = "${var.project_name}-alb"
   load_balancer_type = "application"
@@ -102,7 +114,7 @@ resource "aws_lb_target_group" "api" {
   port        = var.container_port
   protocol    = "HTTP"
   vpc_id      = aws_vpc.main.id
-  target_type = "ip"
+  target_type = "ip" # awsvpc networking registers task IPs, not instances
 
   health_check {
     path                = "/api/v1/health"
@@ -113,6 +125,8 @@ resource "aws_lb_target_group" "api" {
   tags = local.tags
 }
 
+# plain HTTP for the demo; hang a cert on 443 with aws_lb_listener + ACM
+# before pointing anything real at this
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn
   port              = 80
