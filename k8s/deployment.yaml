@@ -1,3 +1,5 @@
+# API deployment. Two replicas behind the service, rolling updates tuned so
+# there's never a moment with zero healthy pods.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,6 +16,7 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
+      # bring the new pod up before taking an old one down
       maxUnavailable: 0
       maxSurge: 1
   template:
@@ -21,17 +24,21 @@ spec:
       labels:
         app: ddos-detection-api
       annotations:
+        # let prometheus find us — the API already exposes /metrics
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
         prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: api
+          # swap in your registry; CI publishes to ghcr as well
           image: YOUR_ECR_OR_REGISTRY/ddos-detection-api:latest
           ports:
             - containerPort: 8000
               name: http
           env:
+            # JWT secret comes from a k8s secret, never from the image:
+            #   kubectl create secret generic ddos-api-secrets --from-literal=api-secret-key=...
             - name: API_SECRET_KEY
               valueFrom:
                 secretKeyRef:
@@ -42,6 +49,8 @@ spec:
             - name: CONFIG_PATH
               value: /app/configs/config.yaml
           resources:
+            # requests sized for the model artifacts sitting in memory;
+            # limits leave headroom for prediction bursts
             requests:
               cpu: "250m"
               memory: "512Mi"
@@ -52,6 +61,7 @@ spec:
             httpGet:
               path: /api/v1/health
               port: 8000
+            # model loading takes a while on cold start — don't kill the pod early
             initialDelaySeconds: 30
             periodSeconds: 15
             failureThreshold: 3
