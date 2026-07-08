@@ -1,3 +1,7 @@
+# Exposes the API pods. LoadBalancer type so the cloud provider hands us an
+# external IP — on EKS this spins up a classic ELB automatically.
+# If you're fronting this with an ingress controller instead, switch the
+# type to ClusterIP and let the ingress do the routing.
 apiVersion: v1
 kind: Service
 metadata:
@@ -11,6 +15,6 @@ spec:
     app: ddos-detection-api
   ports:
     - name: http
-      port: 80
-      targetPort: 8000
+      port: 80        # what the outside world sees
+      targetPort: 8000 # what uvicorn actually listens on
       protocol: TCP
