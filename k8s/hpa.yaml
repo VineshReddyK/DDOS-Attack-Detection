@@ -1,3 +1,9 @@
+# Autoscaling for the API deployment: 2 pods minimum (matches the
+# deployment's replica count), 10 max.
+#
+# Same philosophy as the ECS scaling policy on the terraform side —
+# scale out quickly when traffic spikes, scale in slowly so a brief lull
+# doesn't tear pods down right before the next burst.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -11,6 +17,8 @@ spec:
   minReplicas: 2
   maxReplicas: 10
   metrics:
+    # cpu is the primary signal; memory is the backstop since the model
+    # artifacts make the working set fairly chunky
     - type: Resource
       resource:
         name: cpu
@@ -25,12 +33,14 @@ spec:
           averageUtilization: 80
   behavior:
     scaleUp:
+      # react within a minute, add up to 2 pods at a time
       stabilizationWindowSeconds: 60
       policies:
         - type: Pods
           value: 2
           periodSeconds: 60
     scaleDown:
+      # wait 5 minutes before shrinking, and only drop 1 pod per 2 minutes
       stabilizationWindowSeconds: 300
       policies:
         - type: Pods
