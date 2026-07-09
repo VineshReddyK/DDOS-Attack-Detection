@@ -1,4 +1,4 @@
-# Python
+# python build junk
 __pycache__/
 *.py[cod]
 *.pyo
@@ -10,39 +10,39 @@ build/
 .eggs/
 *.egg
 
-# Virtual environments
+# virtualenvs
 venv/
 .venv/
 env/
 .env/
 
-# Data — keep folder structure, ignore actual data files
+# datasets stay local — CIC-DDoS2019 is gigabytes, git is not the place
 data/raw/*.csv
 data/raw/*.parquet
 data/processed/
 
-# Trained models
+# trained model artifacts (rebuild with `make train`)
 models/*.joblib
 models/ann_model/
 models/cnn_lstm_model/
 
-# Reports & figures (generated outputs)
+# generated reports & figures
 reports/figures/
 reports/*.json
 reports/*.log
 
-# Jupyter
+# jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
-# IDE
+# editors
 .idea/
 .vscode/
 *.swp
 
-# Environment
+# real env vars live here — only .env.example gets committed
 .env
 
-# OS
+# OS noise
 .DS_Store
 Thumbs.db
