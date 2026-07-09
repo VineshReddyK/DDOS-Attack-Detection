@@ -13,6 +13,9 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+# put src/ on the path before the api.* imports so this runs the same whether
+# it's launched via uvicorn, the Makefile, or inside the container.
+# the noqa's below are deliberate — those imports have to come after this line.
 sys.path.insert(0, str(Path(__file__).parent.parent))  # noqa: E402
 
 from api.model_registry import registry  # noqa: E402
