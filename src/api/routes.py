@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 VERSION = "2.0.0"
 
+# hard-coded creds are demo-only — real deployments should swap this for a
+# proper user store. good enough to show the JWT flow end to end.
 DEMO_USERS = {"admin": "ddos-demo-password", "user": "readonly123"}
 
 
