@@ -1,6 +1,16 @@
-import numpy as np
+"""
+Weighted-vote ensemble across the four models.
+
+Each model contributes an attack-probability in [0, 1], scaled by its weight,
+and the weighted average decides benign vs attack. Weights aren't equal —
+the RF earned the biggest say, KMeans the smallest (see DEFAULT_WEIGHTS).
+Only the models actually loaded in the registry get a vote, and the total
+weight is renormalized so a missing model doesn't skew the result.
+"""
 import logging
 from typing import Optional
+
+import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -17,11 +27,13 @@ class EnsemblePredictor:
         self.registry = registry
         self.weights = weights or DEFAULT_WEIGHTS
 
-    def _compute_votes(self, X: np.ndarray, y_dummy: Optional[np.ndarray] = None):
-        """Accumulate weighted attack-probability votes from all loaded models."""
+    def _compute_votes(self, X, y_dummy=None):
+        """Add up each loaded model's weighted attack-probability."""
         votes = np.zeros(len(X), dtype=float)
         total_weight = 0.0
 
+        # RF and ANN both give class probabilities; column 0 is benign, so the
+        # attack probability is 1 - P(benign) once there's more than one class
         if self.registry.rf is not None:
             proba = self.registry.rf.predict_proba(X)
             attack_proba = 1 - proba[:, 0] if proba.shape[1] > 1 else proba[:, 0]
@@ -34,6 +46,9 @@ class EnsemblePredictor:
             votes += self.weights["ann"] * attack_proba
             total_weight += self.weights["ann"]
 
+        # KMeans has no probability — turn its distance-to-centroid score into
+        # a pseudo-probability. dividing by the trained threshold puts "normal"
+        # around 0.5; clip so a wild outlier can't dominate the vote
         if self.registry.kmeans is not None:
             scores = self.registry.kmeans.anomaly_scores(X)
             if self.registry.kmeans.threshold and self.registry.kmeans.threshold > 0:
@@ -43,6 +58,8 @@ class EnsemblePredictor:
             votes += self.weights["kmeans"] * normalized
             total_weight += self.weights["kmeans"]
 
+        # CNN-LSTM needs sliding windows, so its predictions don't line up with
+        # the first seq_len rows — pad those with zeros to keep the shapes aligned
         if self.registry.cnn_lstm is not None and y_dummy is not None:
             seq_len = self.registry.cnn_lstm.seq_len
             if len(X) > seq_len:
@@ -57,11 +74,12 @@ class EnsemblePredictor:
 
         return votes, total_weight
 
-    def predict(self, X: np.ndarray, y_dummy: Optional[np.ndarray] = None) -> np.ndarray:
+    def predict(self, X, y_dummy=None):
+        # renormalize by total_weight, then threshold the weighted average at 0.5
         votes, total_weight = self._compute_votes(X, y_dummy)
         return (votes / total_weight > 0.5).astype(int)
 
-    def predict_proba(self, X: np.ndarray, y_dummy: Optional[np.ndarray] = None) -> np.ndarray:
+    def predict_proba(self, X, y_dummy=None):
         votes, total_weight = self._compute_votes(X, y_dummy)
         score = votes / total_weight
         return np.column_stack([1 - score, score])
