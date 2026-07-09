@@ -1,9 +1,13 @@
+# What you actually need after `terraform apply` — the API URL to curl,
+# plus the names you'd plug into the AWS console when something misbehaves.
+
 output "alb_dns_name" {
   value       = aws_lb.main.dns_name
   description = "Public DNS of the Application Load Balancer"
 }
 
 output "api_url" {
+  # http on purpose — the listener is port 80 until a cert gets attached
   value       = "http://${aws_lb.main.dns_name}/api/v1"
   description = "Base API URL"
 }
