@@ -1,47 +1,48 @@
-# Contributing to DDoS Attack Detection System
+# Contributing
 
-Thanks for your interest in contributing!
+Glad you're here — contributions are welcome, whether it's a bug fix, a new
+model, or just better docs.
 
-## Getting Started
+## Getting set up
 
-1. Fork the repository and clone your fork
-2. Ensure you have Python 3.9+, pip, and Docker installed
-3. Install dependencies: `pip install -r requirements.txt`
-4. Download the CIC-DDoS2019 dataset and place it under `data/raw/` (see README for details)
-5. Run tests: `pytest`
+1. Fork the repo and clone your fork
+2. You'll need Python 3.11+, pip, and Docker
+3. `pip install -r requirements.txt` (or `make install` for dev tooling too)
+4. Grab the CIC-DDoS2019 dataset and drop it under `data/raw/` — the README
+   has the details
+5. `pytest` to make sure everything's green before you start
 
 ## Branching
 
-- Branch from `main`
-- Use descriptive branch names: `feat/new-model`, `fix/cnn-lstm-overfitting`, `chore/upgrade-sklearn`
+Branch off `main` with a name that says what you're doing:
+`feat/new-model`, `fix/cnn-lstm-overfitting`, `chore/upgrade-sklearn`.
 
-## Making Changes
+## Making changes
 
-- Keep changes focused — one feature or fix per PR
-- Add tests for any new model logic or API changes
-- If adding or modifying a model, include updated performance metrics in your PR description (accuracy, F1, inference latency)
-- Run `pre-commit run --all-files` before opening a PR (pre-commit hooks are configured)
+- One feature or fix per PR — small PRs get reviewed fast, big ones sit
+- New model logic or API changes need tests to go with them
+- Touching a model? Put the updated numbers in the PR description
+  (accuracy, F1, inference latency) so we can compare against the README
+- Run `pre-commit run --all-files` before opening the PR — the hooks catch
+  the boring stuff so review can focus on the interesting stuff
 
-## Pull Request Guidelines
+## Opening the PR
 
-- Write a clear PR title and description explaining the **why**
-- Link related issues with `Closes #<issue>`
-- Model changes should include a brief comparison against the baseline metrics in the README
+- Title and description should explain the **why**, not just the what
+- Link issues with `Closes #<issue>`
+- Model changes: include a quick comparison against the baseline metrics
 
-## Code Style
+## Code style
 
-- Follow PEP 8
-- Use type hints for all function signatures
-- Keep model training scripts reproducible — set random seeds explicitly
+- PEP 8, type hints on function signatures
+- Training scripts must stay reproducible — seed everything explicitly
 
-## Reporting Issues
+## Found a bug?
 
-Open a GitHub Issue with:
-- Clear title and description
-- Steps to reproduce (for bugs)
-- Python version, OS, and relevant package versions (`pip freeze`)
-- Expected vs actual behavior
+Open an issue with a clear title, steps to reproduce, your environment
+(Python version, OS, `pip freeze`), and what you expected vs what happened.
+There's a template that walks you through it.
 
 ## Questions
 
-Reach out via [email](mailto:vineshreddyy.k@gmail.com) or open a Discussion on GitHub.
+[Email me](mailto:vineshreddyy.k@gmail.com) or open a GitHub Discussion.
