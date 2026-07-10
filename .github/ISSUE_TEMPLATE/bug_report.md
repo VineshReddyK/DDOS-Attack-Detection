@@ -1,35 +1,34 @@
 ---
 name: Bug Report
-about: Report a bug or unexpected behavior
+about: Something broken? Tell me about it
 title: '[BUG] '
 labels: bug
 assignees: VineshReddyK
 ---
 
-## Describe the Bug
+## What's wrong?
 
-A clear description of what the bug is.
+A clear description of the bug.
 
-## Steps to Reproduce
+## How to reproduce it
 
 1. Call endpoint `...` or run script `...`
 2. With input `...`
-3. See error
+3. Boom — see error
 
-## Expected Behavior
+## What should have happened
 
-What you expected to happen.
+## What actually happened
 
-## Actual Behavior
+Paste the error message or stack trace if you've got one — it saves a
+round trip.
 
-What actually happened. Include error message or stack trace if available.
-
-## Environment
+## Your environment
 
 - Python version:
 - OS:
-- Dependencies (output of `pip freeze`):
+- `pip freeze` output (the relevant lines are fine):
 
-## Additional Context
+## Anything else?
 
-Any other context about the problem.
+Screenshots, logs, weird timing, dataset quirks — whatever seems relevant.
