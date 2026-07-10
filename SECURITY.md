@@ -1,33 +1,36 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
 | Version | Supported |
 |---------|-----------|
 | 1.x     | Yes       |
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-If you discover a security vulnerability in this project, please report it responsibly.
+Found something? Thank you — please report it privately.
 
-**Do not open a public GitHub issue for security vulnerabilities.**
+**Please don't open a public GitHub issue for security problems.** Give me a
+chance to fix it before it's out in the open.
 
-### How to Report
+### How to report
 
-Email: **vineshreddyy.k@gmail.com**
+Email **vineshreddyy.k@gmail.com** with:
 
-Include:
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
+- what the vulnerability is
+- steps to reproduce it
+- what you think the impact is
+- a suggested fix, if you have one
 
-### Response Timeline
+### What to expect
 
-- **Acknowledgment**: Within 48 hours
-- **Status update**: Within 7 days
-- **Resolution**: Within 30 days for critical issues
+- I'll acknowledge within **48 hours**
+- Status update within **7 days**
+- Critical issues fixed within **30 days**
 
 ### Scope
 
-This policy applies to the `DDOS-Attack-Detection` repository. Vulnerabilities in third-party dependencies (scikit-learn, FastAPI, PyTorch, etc.) should be reported to their respective maintainers.
+This covers the `DDOS-Attack-Detection` repository itself. Vulnerabilities in
+dependencies (scikit-learn, FastAPI, TensorFlow, and friends) belong with
+their own maintainers — but feel free to give me a heads-up so I can bump the
+pinned version here.
