@@ -1,8 +1,13 @@
 """
-Prometheus metrics middleware — exposes /metrics for Grafana scraping.
+Prometheus metrics middleware.
+
+Counts and times every HTTP request, plus a few domain-specific counters
+(predictions, attack detections, live websocket connections). Scrape it at
+/metrics — the k8s deployment already carries the prometheus.io annotations.
 """
-import time
 import logging
+import time
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -11,6 +16,8 @@ logger = logging.getLogger(__name__)
 
 
 def _prom():
+    # prometheus-client is optional — the API should still boot without it,
+    # just with metrics disabled
     try:
         from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
         return Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
@@ -26,6 +33,8 @@ def build_metrics():
             "Total HTTP requests",
             ["method", "endpoint", "status_code"],
         ),
+        # buckets biased toward the fast end — most predictions come back in
+        # well under a second, so that's where we want the resolution
         "request_duration": Histogram(
             "ddos_api_request_duration_seconds",
             "HTTP request duration",
@@ -49,6 +58,8 @@ def build_metrics():
     }
 
 
+# module-level cache — prometheus collectors blow up if you register the same
+# metric name twice, so build once and hand out the same dict after that
 _metrics = None
 
 
@@ -58,7 +69,7 @@ def get_metrics():
         try:
             _metrics = build_metrics()
         except Exception as e:
-            logger.warning("Prometheus metrics unavailable: %s", e)
+            logger.warning("prometheus metrics unavailable: %s", e)
     return _metrics
 
 
@@ -85,5 +96,6 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
 
 
 async def metrics_endpoint():
+    # the scrape target itself — plain text in prometheus exposition format
     _, _, _, generate_latest, CONTENT_TYPE_LATEST = _prom()
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
