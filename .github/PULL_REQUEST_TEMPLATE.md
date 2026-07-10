@@ -1,29 +1,29 @@
-## Summary
+## What does this PR do?
 
-<!-- Brief description of what this PR does -->
+<!-- one or two sentences — what changed and why -->
 
-## Type of Change
+## Type of change
 
 - [ ] Bug fix
 - [ ] New feature / model improvement
 - [ ] Refactor
-- [ ] Documentation update
-- [ ] CI/CD change
+- [ ] Docs
+- [ ] CI/CD
 
-## Changes Made
+## Key changes
 
-<!-- List the key changes -->
+<!-- bullet the important bits so review is easy -->
 
-## Testing
+## How was it tested?
 
-- [ ] Unit tests pass (`pytest tests/`)
-- [ ] No new warnings introduced
-- [ ] Model accuracy not regressed (if ML changes)
-- [ ] API smoke test passes (`make serve`)
+- [ ] `pytest tests/` passes
+- [ ] no new warnings
+- [ ] model accuracy didn't regress (for ML changes — put numbers in the description)
+- [ ] API comes up clean (`make serve`)
 
-## Checklist
+## Before you hit create
 
-- [ ] Code follows project conventions
-- [ ] Self-reviewed the diff
-- [ ] No hardcoded secrets or credentials
-- [ ] requirements.txt updated (if dependencies changed)
+- [ ] self-reviewed the diff
+- [ ] follows project conventions
+- [ ] no secrets or credentials snuck in
+- [ ] requirements updated if dependencies changed
