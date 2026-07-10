@@ -1,3 +1,6 @@
+# Project metadata + tool config in one place. Dependencies live in the
+# requirements*.txt files (split by use case), not here.
+
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.backends.legacy:build"
@@ -11,6 +14,7 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 
+# 120 cols everywhere — same width flake8 enforces in CI
 [tool.black]
 line-length = 120
 target-version = ["py310", "py311"]
@@ -24,7 +28,7 @@ src_paths = ["src", "tests"]
 python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
-ignore_missing_imports = true
+ignore_missing_imports = true # tensorflow/shap don't ship complete stubs
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -35,6 +39,8 @@ addopts = "-v --tb=short"
 
 [tool.coverage.run]
 source = ["src"]
+# main.py is exercised by the smoke test, not unit tests — excluding it keeps
+# the coverage number honest
 omit = ["src/api/main.py", "*/tests/*"]
 
 [tool.coverage.report]
