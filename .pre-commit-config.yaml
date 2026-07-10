@@ -1,3 +1,5 @@
+# Local hooks — mirrors what CI enforces so you find out before the push,
+# not after. Install once with: pre-commit install
 repos:
   - repo: https://github.com/psf/black
     rev: 23.11.0
@@ -11,6 +13,7 @@ repos:
       - id: isort
         args: ["--profile", "black"]
 
+  # same flags as the CI lint job — keep these in sync with ci.yml
   - repo: https://github.com/pycqa/flake8
     rev: 6.1.0
     hooks:
@@ -24,4 +27,4 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-merge-conflict
-      - id: debug-statements
+      - id: debug-statements # catches stray breakpoint()/pdb before they ship
