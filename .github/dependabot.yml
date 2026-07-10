@@ -1,3 +1,5 @@
+# Weekly dependency checks — python packages and the actions the workflows use.
+# PR limit of 10 keeps the queue from burying actual work.
 version: 2
 updates:
   - package-ecosystem: "pip"
