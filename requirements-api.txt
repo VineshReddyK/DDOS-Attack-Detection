@@ -1,6 +1,6 @@
 # Runtime deps for the API server only. No TensorFlow on purpose — the models
 # are pre-trained artifacts, and leaving TF out keeps the image ~300MB.
-numpy>=1.24.0
+numpy>=2.2.6
 pandas>=2.0.0
 scikit-learn>=1.3.0
 joblib>=1.5.3

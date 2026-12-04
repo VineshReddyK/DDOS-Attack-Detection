@@ -1,6 +1,6 @@
 # Slim set for the CI unit-test job — just enough for the RF/KMeans tests
 # without dragging TensorFlow onto the runner.
-numpy>=1.24.0
+numpy>=2.2.6
 pandas>=2.0.0
 scikit-learn>=1.3.0
 joblib>=1.5.3

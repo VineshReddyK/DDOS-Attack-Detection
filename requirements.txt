@@ -1,6 +1,6 @@
 # Full training stack — everything needed to run src/train.py end to end.
 # The API image uses requirements-api.txt instead (no TensorFlow there).
-numpy>=1.24.0
+numpy>=2.2.6
 pandas>=2.0.0
 scikit-learn>=1.3.0
 tensorflow>=2.13.0
